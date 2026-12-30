@@ -501,7 +501,7 @@ mod tray_impl {
                     } else {
                         "Pause".to_string()
                     },
-                    activate: Box::new(|this: &mut Self| {
+                    activate: Box::new(|this: &mut Self, _token| {
                         let mut p = this.is_paused.lock().unwrap();
                         *p = !*p;
                         if let Ok(mut s) = this.state.write() {
@@ -513,7 +513,7 @@ mod tray_impl {
                 ksni::MenuItem::Separator,
                 ksni::MenuItem::Standard(ksni::menu::StandardItem {
                     label: "Quit".to_string(),
-                    activate: Box::new(|this: &mut Self| {
+                    activate: Box::new(|this: &mut Self, _token| {
                         this.quit_flag.store(true, Ordering::Relaxed);
                         std::process::exit(0);
                     }),
