@@ -48,7 +48,7 @@ You need up to three Discord application IDs — one each for TV shows, anime, a
 ### 3. Get dissimkl
 
 **Prebuilt binaries (recommended for Windows/macOS):** download the archive for your
-platform from the [Releases](https://github.com/samip5/dissimkl/releases) page,
+platform from the [Releases](https://codefloe.com/kryptonian/dissimkl/releases) page,
 extract it, and run the binary. On Windows, launch `dissimkl.exe` from a terminal
 (PowerShell or Command Prompt) the first time so you can complete the interactive
 setup and PIN authorization.
@@ -56,7 +56,7 @@ setup and PIN authorization.
 **Build from source:**
 
 ```sh
-git clone https://github.com/samip5/dissimkl
+git clone https://codefloe.com/kryptonian/dissimkl
 cd dissimkl
 cargo build --release
 ./target/release/dissimkl
@@ -153,7 +153,7 @@ where it came from:
 | Build | Reported version |
 |-------|------------------|
 | Release workflow on tag `v1.2.3` | `1.2.3` |
-| Anything else (`main`, local, `workflow_dispatch`) | `0.0.0-dev+g2ff738d` |
+| Anything else (`main`, local, manual pipeline) | `0.0.0-dev+g2ff738d` |
 
 The git tag is the authoritative release version. `Cargo.toml` stays at
 `0.0.0-dev` and is never bumped — it only seeds the dev string, so it cannot

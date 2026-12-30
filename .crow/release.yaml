@@ -1,0 +1,96 @@
+# CodeFloe's hosted agents only run Linux containers, so the Windows and macOS
+# binaries are cross-compiled. Everything lives in one workflow because separate
+# workflows do not share a workspace, and the release needs all three archives.
+when:
+  - event: tag
+    ref: refs/tags/v*
+  - event: manual
+
+labels:
+  platform: linux/amd64
+
+# Full history and tags: the release notes list the commits since the last tag.
+clone:
+  git:
+    image: codefloe.com/crow-plugins/clone:1.3.1
+    settings:
+      depth: 0
+      tags: true
+
+# On a tag build CI_COMMIT_TAG stamps the release version. On a manual run off a
+# branch it is empty, which build.rs treats as "not a release" and stamps with
+# the commit instead.
+#
+# Each build has its own target dir, since they run in parallel and would
+# otherwise block on Cargo's lock. The cross-compiling images ship an older Rust
+# than some dependencies accept, so those steps install the current stable.
+steps:
+  - name: linux-x86_64
+    # Debian bookworm rather than the default, for a lower glibc requirement.
+    image: cr.codefloe.com/docker.io/library/rust:1.101.0-bookworm
+    depends_on: []
+    commands:
+      - apt-get update
+      - apt-get install -y --no-install-recommends libdbus-1-dev pkg-config
+      - export DISSIMKL_RELEASE_VERSION="$CI_COMMIT_TAG"
+      - export CARGO_TARGET_DIR=target/linux
+      - cargo build --release --locked --target x86_64-unknown-linux-gnu
+      - stamped="$(target/linux/x86_64-unknown-linux-gnu/release/dissimkl --version)"
+      - sh .crow/verify-version.sh "$stamped"
+
+  - name: windows-x86_64
+    image: cr.codefloe.com/docker.io/messense/cargo-xwin:0.25.0
+    depends_on: []
+    commands:
+      - export DISSIMKL_RELEASE_VERSION="$CI_COMMIT_TAG"
+      - rustup toolchain install stable --profile minimal --component llvm-tools --target x86_64-pc-windows-msvc
+      - rustup default stable
+      - export CARGO_TARGET_DIR=target/windows
+      - cargo xwin build --release --locked --target x86_64-pc-windows-msvc
+      - export WINEDEBUG=-all
+      - stamped="$(wine target/windows/x86_64-pc-windows-msvc/release/dissimkl.exe --version | tr -d '\r')"
+      - sh .crow/verify-version.sh "$stamped"
+
+  - name: macos-aarch64
+    image: cr.codefloe.com/docker.io/messense/cargo-zigbuild:0.25.1
+    depends_on: []
+    commands:
+      - export DISSIMKL_RELEASE_VERSION="$CI_COMMIT_TAG"
+      - rustup toolchain install stable --profile minimal --target aarch64-apple-darwin
+      - rustup default stable
+      - export CARGO_TARGET_DIR=target/macos
+      - cargo zigbuild --release --locked --target aarch64-apple-darwin
+      # A macOS binary cannot run here, so look for the stamp inside it.
+      - |
+        if [ -n "$CI_COMMIT_TAG" ]; then
+          grep -aqF "$${CI_COMMIT_TAG#v}" target/macos/aarch64-apple-darwin/release/dissimkl
+        fi
+
+  - name: package
+    image: cr.codefloe.com/docker.io/library/alpine:3.25.1
+    depends_on: [linux-x86_64, windows-x86_64, macos-aarch64]
+    commands:
+      - apk add --no-cache git zip
+      - mkdir -p dist
+      - tar -czf dist/dissimkl-linux-x86_64.tar.gz -C target/linux/x86_64-unknown-linux-gnu/release dissimkl
+      - tar -czf dist/dissimkl-macos-aarch64.tar.gz -C target/macos/aarch64-apple-darwin/release dissimkl
+      - zip -j dist/dissimkl-windows-x86_64.zip target/windows/x86_64-pc-windows-msvc/release/dissimkl.exe
+      - sh .crow/release-notes.sh > release-notes.md
+      - cat release-notes.md
+
+  - name: publish
+    image: cr.codefloe.com/docker.io/woodpeckerci/plugin-release:1.0.0
+    depends_on: [package]
+    when:
+      - event: tag
+    settings:
+      api_key:
+        from_secret: forge_release_token
+      title: ${CI_COMMIT_TAG}
+      note: release-notes.md
+      files: dist/*
+
+# Lets a manual run be downloaded. Ignored if the server has artifacts disabled.
+artifacts:
+  - name: dissimkl
+    paths: [dist]

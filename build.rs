@@ -15,7 +15,7 @@ use std::process::Command;
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-env-changed=DISSIMKL_RELEASE_VERSION");
-    println!("cargo:rerun-if-env-changed=GITHUB_SHA");
+    println!("cargo:rerun-if-env-changed=CI_COMMIT_SHA");
     watch_git_head();
 
     let version = release_version().unwrap_or_else(dev_version);
@@ -65,7 +65,7 @@ fn short_sha() -> Option<String> {
         return Some(sha);
     }
     // No usable checkout — fall back to what the CI runner tells us.
-    let sha = std::env::var("GITHUB_SHA").ok()?;
+    let sha = std::env::var("CI_COMMIT_SHA").ok()?;
     let sha = sha.trim();
     (sha.len() >= 7).then(|| sha[..7].to_string())
 }
