@@ -27,8 +27,7 @@ clone:
 # than some dependencies accept, so those steps install the current stable.
 steps:
   - name: linux-x86_64
-    # Debian bookworm rather than the default, for a lower glibc requirement.
-    image: cr.codefloe.com/docker.io/library/rust:1.101.0-bookworm
+    image: cr.codefloe.com/docker.io/library/rust:1.101.0-trixie
     depends_on: []
     commands:
       - apt-get update
