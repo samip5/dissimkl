@@ -27,15 +27,15 @@ clone:
 # than some dependencies accept, so those steps install the current stable.
 steps:
   - name: linux-x86_64
-    image: cr.codefloe.com/docker.io/library/rust:1.101.0-trixie
+    # musl links statically, so the binary runs on any distribution.
+    image: cr.codefloe.com/docker.io/library/rust:1.101.0-alpine3.25
     depends_on: []
     commands:
-      - apt-get update
-      - apt-get install -y --no-install-recommends libdbus-1-dev pkg-config
+      - apk add --no-cache musl-dev
       - export DISSIMKL_RELEASE_VERSION="$CI_COMMIT_TAG"
       - export CARGO_TARGET_DIR=target/linux
-      - cargo build --release --locked --target x86_64-unknown-linux-gnu
-      - stamped="$(target/linux/x86_64-unknown-linux-gnu/release/dissimkl --version)"
+      - cargo build --release --locked --target x86_64-unknown-linux-musl
+      - stamped="$(target/linux/x86_64-unknown-linux-musl/release/dissimkl --version)"
       - sh .crow/verify-version.sh "$stamped"
 
   - name: windows-x86_64
@@ -72,7 +72,7 @@ steps:
     commands:
       - apk add --no-cache git zip
       - mkdir -p dist
-      - tar -czf dist/dissimkl-linux-x86_64.tar.gz -C target/linux/x86_64-unknown-linux-gnu/release dissimkl
+      - tar -czf dist/dissimkl-linux-x86_64.tar.gz -C target/linux/x86_64-unknown-linux-musl/release dissimkl
       - tar -czf dist/dissimkl-macos-aarch64.tar.gz -C target/macos/aarch64-apple-darwin/release dissimkl
       - zip -j dist/dissimkl-windows-x86_64.zip target/windows/x86_64-pc-windows-msvc/release/dissimkl.exe
       - sh .crow/release-notes.sh > release-notes.md
