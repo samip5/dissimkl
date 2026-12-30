@@ -62,10 +62,6 @@ cargo build --release
 ./target/release/dissimkl
 ```
 
-> On Linux, building requires the D-Bus development headers (used by the tray):
-> `sudo apt install libdbus-1-dev pkg-config` (Debian/Ubuntu) or
-> `sudo dnf install dbus-devel pkgconf-pkg-config` (Fedora).
-
 On first launch, the app will prompt you for:
 
 - Your Simkl **Client ID**
