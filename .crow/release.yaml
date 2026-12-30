@@ -1,6 +1,7 @@
-# CodeFloe's hosted agents only run Linux containers, so the Windows and macOS
-# binaries are cross-compiled. Everything lives in one workflow because separate
-# workflows do not share a workspace, and the release needs all three archives.
+# CodeFloe has no Windows agents, and its native macOS agents only serve selected
+# organisations, so the Windows and macOS binaries are cross-compiled on Linux.
+# Everything lives in one workflow because separate workflows do not share a
+# workspace, and the release needs all three archives.
 when:
   - event: tag
     ref: refs/tags/v*
@@ -83,9 +84,13 @@ steps:
     depends_on: [package]
     when:
       - event: tag
+    # A short-lived token instead of a stored secret: CodeFloe accepts it through
+    # an authorized integration, whose audience goes here. It is not confidential.
+    # The variable is the one the plugin reads its api_key setting from.
+    id_tokens:
+      PLUGIN_API_KEY:
+        aud: u:10063:5deadea0-875d-4ba7-9105-c08dca705fa9
     settings:
-      api_key:
-        from_secret: forge_release_token
       title: ${CI_COMMIT_TAG}
       note: release-notes.md
       files: dist/*
